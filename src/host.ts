@@ -190,7 +190,7 @@ async function run(ctx: HostContext, origin: string, method: Method, params: Rec
       const amount = typeof params?.amount === "number" ? String(params.amount) : str(params?.amount);
       const memo = str(params?.memo);
       const asset = parseAsset(str(params?.asset), network.network);
-      if (!to || !/^G[A-Z2-7]{55}$/.test(to)) throw invalidRequest("`to` must be a Stellar address");
+      if (!to || !/^[GC][A-Z2-7]{55}$/.test(to)) throw invalidRequest("`to` must be a Stellar address");
       if (!amount || !/^\d+(\.\d{1,7})?$/.test(amount) || !(Number(amount) > 0)) throw invalidRequest("`amount` must be a positive number with up to 7 decimals");
       if (!asset) throw invalidRequest('`asset` must be "XLM", "USDC" or "CODE:ISSUER"');
       if (memo !== undefined && new TextEncoder().encode(memo).length > 28) throw invalidRequest("`memo` can be at most 28 bytes");
