@@ -109,11 +109,25 @@ export function spendableXlm(state: Extract<AccountState, { exists: true }>) {
 
 export async function fundWithFriendbot(network: NetworkConfig, address: string) {
   if (!network.friendbotUrl) throw invalidRequest("Friendbot only exists on testnet");
-  const response = await fetch(`${network.friendbotUrl}/?addr=${encodeURIComponent(address)}`).catch(() => {
-    throw externalError(OFFLINE);
-  });
+  const url = `${network.friendbotUrl}/?addr=${encodeURIComponent(address)}`;
+  let response: Response | undefined;
+  for (let attempt = 0; attempt <= RETRY_DELAYS.length; attempt++) {
+    try {
+      response = await fetch(url);
+      break;
+    } catch {
+      if (attempt === RETRY_DELAYS.length) {
+        const account = await loadAccount(network, address).catch(() => ({ exists: false as const }));
+        if (account.exists) return;
+        throw externalError(OFFLINE);
+      }
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS[attempt]));
+    }
+  }
+  if (!response) throw externalError(OFFLINE);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
+    if (String(body.detail ?? "").includes("createAccountAlreadyExist")) return;
     throw externalError(body.detail ?? "Friendbot couldn't fund this account. Try again in a minute.");
   }
 }
