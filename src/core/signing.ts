@@ -44,9 +44,10 @@ export function parseAuthEntry(preimageXdr: string, networkPassphrase: string): 
 
 export function parseTransaction(txXdr: string, networkPassphrase: string): Result<Transaction | FeeBumpTransaction> {
   try {
-    return { ok: true, value: TransactionBuilder.fromXDR(txXdr, networkPassphrase) };
-  } catch {
-    return fail("Invalid transaction XDR");
+    const clean = txXdr.trim().replace(/-/g, "+").replace(/_/g, "/");
+    return { ok: true, value: TransactionBuilder.fromXDR(clean, networkPassphrase) };
+  } catch (err) {
+    return fail(`Invalid transaction XDR: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 

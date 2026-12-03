@@ -52,7 +52,14 @@ async function answer(call: Call, request: FreighterRequest): Promise<Answer> {
       return { network, networkDetails: { network, networkName, networkUrl, networkPassphrase, sorobanRpcUrl } };
     }
     case "SUBMIT_TRANSACTION": {
-      const r = await call("signTransaction", { xdr: String(request.transactionXdr ?? ""), opts });
+      const raw = request.transactionXdr;
+      const xdr =
+        typeof raw === "string"
+          ? raw
+          : raw && typeof raw === "object"
+            ? String((raw as Record<string, unknown>).transactionXdr ?? (raw as Record<string, unknown>).xdr ?? "")
+            : String((request as Record<string, unknown>).xdr ?? "");
+      const r = await call("signTransaction", { xdr, opts });
       return r.ok
         ? { signedTransaction: r.result.signedTxXdr, signerAddress: r.result.signerAddress }
         : { signedTransaction: "", signerAddress: "", apiError: r.error };
